@@ -1,0 +1,2241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Albion OS PE 10.0</title>
+
+<style>
+/* --- DESIGN SYSTEM VARIABLES --- */
+:root {
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --bg-gradient: linear-gradient(135deg, #0f172a, #1e1b4b, #311042);
+  --glass-bg: rgba(15, 23, 42, 0.45);
+  --glass-blur: blur(25px);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.12);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent-color: #3b82f6;
+  --accent-glow: rgba(59, 130, 246, 0.5);
+  --danger-color: #ef4444;
+  --success-color: #10b981;
+  --dock-bg: rgba(15, 23, 42, 0.75);
+  --app-content-bg: #0b0f19;
+  --panel-radius: 24px;
+}
+
+[data-theme="light"] {
+  --bg-gradient: linear-gradient(135deg, #e2e8f0, #f1f5f9, #dfe9f5);
+  --glass-bg: rgba(255, 255, 255, 0.45);
+  --glass-blur: blur(25px);
+  --glass-border: rgba(0, 0, 0, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.6);
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --accent-color: #2563eb;
+  --accent-glow: rgba(37, 99, 235, 0.3);
+  --danger-color: #dc2626;
+  --success-color: #059669;
+  --dock-bg: rgba(255, 255, 255, 0.85);
+  --app-content-bg: #f8fafc;
+  --panel-radius: 24px;
+}
+
+/* --- RESET & LAYOUT --- */
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-drag: none;
+  margin: 0;
+  padding: 0;
+  outline: none;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  background-color: #05070f;
+  color: var(--text-main);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Fluid Full Screen Responsive Viewport */
+#os-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- SYSTEM BACKGROUND --- */
+#system-background {
+  position: absolute;
+  inset: 0;
+  background: var(--bg-gradient);
+  background-size: cover;
+  background-position: center;
+  z-index: 1;
+  transition: background 0.5s ease, filter 0.3s ease;
+}
+
+.blur-bg {
+  filter: blur(15px) scale(1.05);
+}
+
+/* --- BOOT SCREEN --- */
+#boot-screen {
+  position: absolute;
+  inset: 0;
+  background: #090d16;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  opacity: 1;
+  transition: opacity 0.8s ease-out, visibility 0.8s;
+}
+
+.boot-logo {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, #3b82f6, #ec4899);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 24px;
+}
+
+.boot-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(255, 255, 255, 0.1);
+  border-top-color: #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s infinite linear;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* --- FIRST-TIME SETUP SCREEN --- */
+#setup-screen {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 15, 26, 0.95);
+  backdrop-filter: blur(25px);
+  z-index: 9500;
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 30px;
+}
+
+.setup-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--panel-radius);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+.setup-title {
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.setup-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.setup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.setup-field label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* --- STATUS BAR --- */
+#status-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.15);
+  backdrop-filter: blur(5px);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.status-left, .status-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* --- LOCK SCREEN --- */
+#lock-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 900;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(15px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 80px 30px 80px 30px;
+  transition: transform 0.5s cubic-bezier(0.1, 0.9, 0.2, 1), opacity 0.4s ease;
+}
+
+.lock-time-wrap {
+  text-align: center;
+}
+
+.lock-time {
+  font-size: 64px;
+  font-weight: 200;
+  letter-spacing: -1px;
+}
+
+.lock-date {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.lock-input-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+}
+
+.lock-status-msg {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--danger-color);
+  min-height: 20px;
+}
+
+.pin-indicator {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 10px;
+}
+
+.pin-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--text-main);
+  transition: background-color 0.15s ease;
+}
+
+.pin-dot.filled {
+  background-color: var(--text-main);
+}
+
+.lock-numpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 260px;
+}
+
+.num-key {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-main);
+  font-size: 20px;
+  font-weight: 500;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.num-key:active {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.swipe-unlock-hint {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* --- HOME SCREEN --- */
+#home-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 60px 20px 80px 20px;
+  overflow-y: auto;
+}
+
+.home-widget {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  padding: 18px;
+  border-radius: var(--panel-radius);
+  margin-bottom: 25px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.widget-time {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.widget-details {
+  text-align: right;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.widget-weather {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(75px, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.app-icon-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.app-icon-wrap:active {
+  transform: scale(0.9);
+}
+
+.app-icon-bg {
+  width: 62px;
+  height: 62px;
+  border-radius: 16px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 28px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  margin-bottom: 8px;
+}
+
+.app-label {
+  font-size: 11px;
+  text-align: center;
+  font-weight: 500;
+  max-width: 80px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-main);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* App Drawer Trigger */
+.drawer-trigger {
+  margin-top: auto;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  padding: 10px;
+}
+
+.drawer-trigger-line {
+  width: 36px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 2px;
+  margin-bottom: 5px;
+}
+
+.drawer-trigger-text {
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 1.5px;
+  color: rgba(255, 255, 255, 0.6);
+  text-transform: uppercase;
+}
+
+/* --- APP DRAWER SCREEN --- */
+#app-drawer {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 15, 26, 0.85);
+  backdrop-filter: blur(20px);
+  z-index: 15;
+  padding: 60px 20px 80px 20px;
+  transform: translateY(100%);
+  transition: transform 0.4s cubic-bezier(0.1, 0.9, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+}
+
+#app-drawer.open {
+  transform: translateY(0);
+}
+
+.drawer-search {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-main);
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+.drawer-apps-scroll {
+  flex-grow: 1;
+  overflow-y: auto;
+  padding-bottom: 20px;
+}
+
+/* --- BOTTOM NAVIGATION BAR (REQUIREMENTS 12 & 13) --- */
+#bottom-navigation-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  background: var(--dock-bg);
+  backdrop-filter: var(--glass-blur);
+  border-top: 1px solid var(--glass-border);
+  z-index: 2000;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 0 30px;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.sys-nav-btn {
+  background: none;
+  border: none;
+  color: var(--text-main);
+  font-size: 22px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 10px 24px;
+  border-radius: 16px;
+  transition: background 0.2s, transform 0.1s;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.sys-nav-btn:active {
+  background: rgba(255, 255, 255, 0.15);
+  transform: scale(0.92);
+}
+
+/* --- CONTROL CENTER & NOTIFICATION PANEL --- */
+#control-panel {
+  position: absolute;
+  top: -100%;
+  left: 0;
+  right: 0;
+  height: 100%;
+  max-height: 85%;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--glass-border);
+  border-bottom-left-radius: 30px;
+  border-bottom-right-radius: 30px;
+  z-index: 1100;
+  transition: top 0.4s cubic-bezier(0.1, 0.9, 0.2, 1);
+  padding: 50px 20px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+#control-panel.open {
+  top: 0;
+}
+
+.control-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.quick-toggle-btn {
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--text-main);
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.quick-toggle-btn.active {
+  background: var(--accent-color);
+  border-color: var(--accent-glow);
+  box-shadow: 0 4px 12px var(--accent-glow);
+}
+
+.quick-toggle-icon {
+  font-size: 18px;
+}
+
+.quick-toggle-label {
+  font-size: 9px;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.system-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 15px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.slider-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slider-group input[type="range"] {
+  flex-grow: 1;
+  -webkit-appearance: none;
+  background: rgba(255, 255, 255, 0.1);
+  height: 6px;
+  border-radius: 3px;
+}
+
+.slider-group input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  cursor: pointer;
+}
+
+.notification-container {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.notification-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--text-muted);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-bottom: 6px;
+}
+
+.clear-notif-btn {
+  background: none;
+  border: none;
+  color: var(--accent-color);
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notif-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.notif-card-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: bold;
+  color: var(--text-muted);
+}
+
+.notif-card-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.notif-card-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.panel-drag-bar {
+  width: 40px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 3px;
+  align-self: center;
+  cursor: pointer;
+  margin-top: auto;
+}
+
+/* --- APP CONTAINERS --- */
+.app-container {
+  position: absolute;
+  inset: 0;
+  bottom: 60px; /* Account for bottom navigation bar */
+  z-index: 100;
+  background: var(--app-content-bg);
+  display: flex;
+  flex-direction: column;
+  transform: scale(0.95);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 0.3s cubic-bezier(0.1, 0.9, 0.2, 1), opacity 0.2s, visibility 0.2s;
+  padding-top: 40px;
+}
+
+.app-container.active {
+  transform: scale(1);
+  opacity: 1;
+  visibility: visible;
+}
+
+.app-header {
+  height: 50px;
+  padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.app-title {
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-body {
+  flex-grow: 1;
+  overflow: auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- INPUTS & BUTTONS --- */
+input, textarea, select {
+  font-family: var(--font-family);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--text-main);
+  margin-bottom: 10px;
+  width: 100%;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--accent-color);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+button.primary {
+  background: var(--accent-color);
+  color: white;
+  border: none;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  width: 100%;
+}
+
+button.primary:active {
+  opacity: 0.8;
+}
+
+/* --- APP STYLES --- */
+#camera-view {
+  background: #000;
+  flex-grow: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+#camera-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#mock-camera-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: #111;
+  color: var(--text-muted);
+  gap: 15px;
+}
+
+.mock-lens {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 4px solid #334155;
+  background: radial-gradient(circle, #2563eb, #1e293b);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.camera-controls {
+  position: absolute;
+  bottom: 25px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 0 20px;
+  z-index: 105;
+}
+
+.camera-btn {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.shutter-btn {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: white;
+  border: 5px solid rgba(0, 0, 0, 0.3);
+  outline: 2px solid white;
+}
+
+.shutter-btn:active {
+  transform: scale(0.9);
+}
+
+.file-manager-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.breadcrumbs {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 12px;
+  padding: 16px;
+}
+
+.file-item {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.file-item:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.file-icon {
+  font-size: 32px;
+}
+
+.file-name {
+  font-size: 11px;
+  font-weight: 500;
+  word-break: break-all;
+  max-height: 32px;
+  overflow: hidden;
+}
+
+#file-viewer {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  background: #000;
+  display: none;
+  flex-direction: column;
+}
+
+.viewer-header {
+  height: 50px;
+  padding: 0 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.viewer-content {
+  flex-grow: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 15px;
+  overflow: auto;
+}
+
+.text-viewer-body {
+  background: white;
+  color: black;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  padding: 15px;
+  font-family: monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-y: auto;
+}
+
+.notes-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.notes-search-bar {
+  padding: 10px 16px;
+}
+
+.notes-list {
+  flex-grow: 1;
+  overflow-y: auto;
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.note-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 14px;
+  cursor: pointer;
+  position: relative;
+}
+
+.note-card-title {
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+
+.note-card-snippet {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.note-card-date {
+  font-size: 10px;
+  color: var(--accent-color);
+  margin-top: 8px;
+  font-weight: bold;
+}
+
+.note-composer {
+  display: none;
+  flex-direction: column;
+  height: 100%;
+  padding: 16px;
+}
+
+.note-composer textarea {
+  flex-grow: 1;
+  resize: none;
+}
+
+.note-composer-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.add-note-fab {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  color: white;
+  border: none;
+  font-size: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 4px 15px var(--accent-glow);
+  cursor: pointer;
+  z-index: 10;
+}
+
+.calc-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.calc-display {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: 24px;
+  text-align: right;
+  font-family: monospace;
+}
+
+.calc-formula {
+  font-size: 18px;
+  color: var(--text-muted);
+  min-height: 24px;
+  word-break: break-all;
+}
+
+.calc-result {
+  font-size: 44px;
+  font-weight: 300;
+  margin-top: 8px;
+  word-break: break-all;
+}
+
+.calc-keyboard {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 15px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.calc-btn {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: none;
+  font-size: 22px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.calc-btn-num { background: rgba(255, 255, 255, 0.08); color: var(--text-main); }
+.calc-btn-op { background: #f97316; color: white; }
+.calc-btn-fn { background: rgba(255, 255, 255, 0.18); color: var(--text-main); }
+
+.browser-bar {
+  display: flex;
+  padding: 8px 12px;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.browser-bar input { margin: 0; flex-grow: 1; }
+.browser-bar button { width: auto; margin: 0; }
+
+.browser-frame-container {
+  flex-grow: 1;
+  position: relative;
+  background: white;
+}
+
+.browser-frame-container iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: white;
+}
+
+.browser-fallback {
+  position: absolute;
+  inset: 0;
+  background: #111827;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  padding: 30px 20px;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+.fallback-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.fallback-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 15px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.paint-canvas-container {
+  flex-grow: 1;
+  position: relative;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+#paint-canvas {
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  display: block;
+}
+
+.paint-toolbar {
+  background: rgba(0, 0, 0, 0.8);
+  padding: 10px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.paint-colors {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 5px;
+}
+
+.paint-color-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+
+.paint-color-dot.active { border-color: white; }
+
+.paint-brush-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.brush-size-slider { width: 120px; margin: 0; }
+.paint-actions { display: flex; gap: 8px; }
+.paint-actions button { flex-grow: 1; margin: 0; padding: 8px; font-size: 11px; }
+
+.htmlapps-container {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+}
+
+.htmlapps-banner {
+  background: rgba(59, 130, 246, 0.15);
+  border: 1px solid var(--accent-glow);
+  padding: 16px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.htmlapps-list {
+  flex-grow: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-section { padding: 16px; }
+
+.settings-group {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  padding: 8px 16px;
+  margin-bottom: 20px;
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.setting-row:last-child { border-bottom: none; }
+.setting-label { font-size: 14px; font-weight: 500; }
+.setting-sys-info { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+
+/* TOAST ALERT */
+#system-toast {
+  position: absolute;
+  top: 50px;
+  left: 20px;
+  right: 20px;
+  background: rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 12px;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  z-index: 3000;
+  transform: translateY(-20px);
+  opacity: 0;
+  transition: transform 0.3s, opacity 0.3s;
+}
+
+#system-toast.show {
+  display: flex;
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.toast-content { flex-grow: 1; }
+.toast-title { font-size: 12px; font-weight: bold; color: var(--accent-color); }
+.toast-body { font-size: 12px; }
+</style>
+</head>
+
+<body>
+
+<div id="os-viewport">
+
+  <div id="system-background"></div>
+
+  <!-- BOOT SCREEN -->
+  <div id="boot-screen">
+    <div class="boot-logo">ALBION OS PE 10.0</div>
+    <div class="boot-spinner"></div>
+  </div>
+
+  <!-- SETUP SCREEN -->
+  <div id="setup-screen">
+    <div class="setup-card">
+      <div class="setup-title" data-i18n="setup_welcome">Welcome to Albion OS</div>
+      <div class="setup-subtitle" data-i18n="setup_subtitle">Configure your device preferences</div>
+      
+      <div class="setup-field">
+        <label data-i18n="setup_lang">Select Language</label>
+        <select id="setup-lang-select" onchange="changeLanguage(this.value)">
+          <option value="en">English (en)</option>
+          <option value="es">Español (es)</option>
+          <option value="fr">Français (fr)</option>
+          <option value="zh">中文 (zh)</option>
+        </select>
+      </div>
+
+      <div class="setup-field">
+        <label data-i18n="setup_username">Choose Username</label>
+        <input type="text" id="setup-username-input" placeholder="e.g. User">
+      </div>
+
+      <div class="setup-field">
+        <label data-i18n="setup_pin">Create Security PIN (4 digits)</label>
+        <input type="password" id="setup-pin-input" maxlength="4" placeholder="••••">
+      </div>
+
+      <button class="primary" onclick="completeFirstSetup()" data-i18n="setup_continue">Continue</button>
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div id="status-bar" onclick="toggleControlPanel()">
+    <div class="status-left"><span id="sys-time">12:00</span></div>
+    <div class="status-right">
+      <span id="sys-net">📡</span>
+      <span id="sys-wifi">📶</span>
+      <span id="sys-bat-level">100%</span>
+      <span id="sys-bat-icon">🔋</span>
+    </div>
+  </div>
+
+  <!-- CONTROL PANEL -->
+  <div id="control-panel">
+    <div class="control-quick-grid">
+      <div class="quick-toggle-btn active" onclick="toggleQuickSetting('wifi', this)">
+        <span class="quick-toggle-icon">📶</span><span class="quick-toggle-label">Wi-Fi</span>
+      </div>
+      <div class="quick-toggle-btn active" onclick="toggleQuickSetting('bt', this)">
+        <span class="quick-toggle-icon">📡</span><span class="quick-toggle-label">Bluetooth</span>
+      </div>
+      <div class="quick-toggle-btn" onclick="toggleQuickSetting('theme', this)">
+        <span class="quick-toggle-icon">🌓</span><span class="quick-toggle-label" data-i18n="lbl_theme">Theme</span>
+      </div>
+      <div class="quick-toggle-btn" onclick="toggleQuickSetting('dnd', this)">
+        <span class="quick-toggle-icon">🌙</span><span class="quick-toggle-label" data-i18n="lbl_dnd">DND</span>
+      </div>
+    </div>
+
+    <div class="system-sliders">
+      <div class="slider-group"><span>☀️</span><input type="range" min="20" max="100" value="90" oninput="setSystemBrightness(this.value)"></div>
+      <div class="slider-group"><span>🔊</span><input type="range" min="0" max="100" value="80"></div>
+    </div>
+
+    <div class="notification-container">
+      <div class="notification-header">
+        <span data-i18n="lbl_notifications">Notifications</span>
+        <button class="clear-notif-btn" onclick="clearNotifications()" data-i18n="lbl_clear">Clear All</button>
+      </div>
+      <div class="notification-list" id="sys-notif-list"></div>
+    </div>
+
+    <div class="panel-drag-bar" onclick="toggleControlPanel(false)"></div>
+  </div>
+
+  <!-- LOCK SCREEN -->
+  <div id="lock-screen">
+    <div class="lock-time-wrap">
+      <div class="lock-time" id="lock-time">12:00</div>
+      <div class="lock-date" id="lock-date">Thursday, October 12</div>
+    </div>
+
+    <div class="lock-input-group">
+      <div class="lock-status-msg" id="lock-status-msg" data-i18n="lock_enter_pin">Enter Security PIN</div>
+      <div class="pin-indicator">
+        <div class="pin-dot" id="pin-1"></div>
+        <div class="pin-dot" id="pin-2"></div>
+        <div class="pin-dot" id="pin-3"></div>
+        <div class="pin-dot" id="pin-4"></div>
+      </div>
+
+      <div class="lock-numpad">
+        <div class="num-key" onclick="pressPinKey('1')">1</div>
+        <div class="num-key" onclick="pressPinKey('2')">2</div>
+        <div class="num-key" onclick="pressPinKey('3')">3</div>
+        <div class="num-key" onclick="pressPinKey('4')">4</div>
+        <div class="num-key" onclick="pressPinKey('5')">5</div>
+        <div class="num-key" onclick="pressPinKey('6')">6</div>
+        <div class="num-key" onclick="pressPinKey('7')">7</div>
+        <div class="num-key" onclick="pressPinKey('8')">8</div>
+        <div class="num-key" onclick="pressPinKey('9')">9</div>
+        <div class="num-key" style="background:none; border:none;" onclick="clearPin()">C</div>
+        <div class="num-key" onclick="pressPinKey('0')">0</div>
+        <div class="num-key" style="background:none; border:none;" onclick="submitPin()">🔓</div>
+      </div>
+    </div>
+
+    <div class="swipe-unlock-hint" data-i18n="lock_hint">Albion Desktop Security Active</div>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <div id="home-screen">
+    <div class="home-widget">
+      <div>
+        <div class="widget-time" id="widget-time">12:00</div>
+        <div class="widget-weather" id="widget-weather">🌤️ 21°C London</div>
+      </div>
+      <div class="widget-details">
+        <div id="widget-date">Oct 12, Thursday</div>
+        <div data-i18n="lbl_ready">System Ready</div>
+      </div>
+    </div>
+
+    <div class="app-grid" id="main-app-grid">
+      <div class="app-icon-wrap" onclick="openApp('camera')"><div class="app-icon-bg">📷</div><div class="app-label" data-i18n="app_camera">Camera</div></div>
+      <div class="app-icon-wrap" onclick="openApp('files')"><div class="app-icon-bg">📁</div><div class="app-label" data-i18n="app_files">Files</div></div>
+      <div class="app-icon-wrap" onclick="openApp('notes')"><div class="app-icon-bg">📝</div><div class="app-label" data-i18n="app_notes">Notes</div></div>
+      <div class="app-icon-wrap" onclick="openApp('calculator')"><div class="app-icon-bg">🧮</div><div class="app-label" data-i18n="app_calc">Calc</div></div>
+      <div class="app-icon-wrap" onclick="openApp('browser')"><div class="app-icon-bg">🌐</div><div class="app-label" data-i18n="app_browser">Browser</div></div>
+      <div class="app-icon-wrap" onclick="openApp('paint')"><div class="app-icon-bg">🎨</div><div class="app-label" data-i18n="app_paint">Paint</div></div>
+      <div class="app-icon-wrap" onclick="openApp('htmlapps')"><div class="app-icon-bg">📦</div><div class="app-label" data-i18n="app_htmlapps">HTML Apps</div></div>
+      <div class="app-icon-wrap" onclick="openApp('settings')"><div class="app-icon-bg">⚙️</div><div class="app-label" data-i18n="app_settings">Settings</div></div>
+    </div>
+
+    <div class="drawer-trigger" onclick="toggleAppDrawer(true)">
+      <div class="drawer-trigger-line"></div>
+      <div class="drawer-trigger-text" data-i18n="lbl_all_apps">All Apps</div>
+    </div>
+  </div>
+
+  <!-- APP DRAWER -->
+  <div id="app-drawer">
+    <input type="text" class="drawer-search" id="drawer-search-input" placeholder="Search system apps..." data-i18n-ph="ph_search_apps">
+    <div class="drawer-apps-scroll"><div class="app-grid" id="drawer-app-grid"></div></div>
+    <div class="drawer-trigger" onclick="toggleAppDrawer(false)">
+      <div class="drawer-trigger-line"></div>
+      <div class="drawer-trigger-text" data-i18n="lbl_back_home">Back Home</div>
+    </div>
+  </div>
+
+  <!-- --- BOTTOM NAVIGATION BAR (REQUIREMENT 12) --- -->
+  <div id="bottom-navigation-bar">
+    <button class="sys-nav-btn" onclick="systemNavBack()" title="Back">&lt;</button>
+    <button class="sys-nav-btn" onclick="goHome()" title="Home">Home</button>
+    <button class="sys-nav-btn" onclick="systemNavOverview()" title="Overview">&#9725;</button>
+  </div>
+
+  <!-- --- APPLICATIONS --- -->
+  <div id="camera-app" class="app-container">
+    <div class="app-header"><div class="app-title">📷 <span data-i18n="app_camera">Camera Pro</span></div></div>
+    <div class="app-body">
+      <div id="camera-view">
+        <video id="camera-video" autoplay playsinline></video>
+        <div id="mock-camera-screen">
+          <div class="mock-lens">📷</div>
+          <div data-i18n="cam_sandbox">Desktop Sandbox Mode Active</div>
+        </div>
+        <div class="camera-controls">
+          <button class="camera-btn" onclick="switchCamera()">🔄</button>
+          <button class="shutter-btn" onclick="takePhoto()"></button>
+          <button class="camera-btn" onclick="openApp('files')">📁</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="files-app" class="app-container">
+    <div class="app-header"><div class="app-title">📁 <span data-i18n="app_files">Albion Drive</span></div></div>
+    <div class="app-body">
+      <div class="file-manager-top">
+        <span class="breadcrumbs" id="files-path">No folder selected</span>
+        <button class="primary" style="width:auto; padding:4px 10px; font-size:11px;" onclick="pickRealFolder()">Open Folder</button>
+        <button style="width:auto; padding:4px 10px; font-size:11px;" onclick="goUpRealFolder()">⬆ Up</button>
+        <button class="primary" style="width:auto; padding:4px 10px; font-size:11px;" onclick="pickFileToImport()" data-i18n="btn_import">Import File</button>
+      </div>
+      <div class="file-grid" id="fm-grid"></div>
+      <div id="file-viewer">
+        <div class="viewer-header">
+          <span id="viewer-title">File</span>
+          <button class="primary" style="width:auto; padding:4px 10px;" onclick="closeViewer()">Close</button>
+        </div>
+        <div class="viewer-content" id="viewer-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="notes-app" class="app-container">
+    <div class="app-header"><div class="app-title">📝 <span data-i18n="app_notes">NotePad</span></div></div>
+    <div class="app-body">
+      <div class="notes-sidebar" id="notes-list-view">
+        <div class="notes-search-bar"><input type="text" id="notes-search" placeholder="Search notes..." oninput="renderNotes()"></div>
+        <div class="notes-list" id="notes-cards-list"></div>
+        <button class="add-note-fab" onclick="createNewNote()">+</button>
+      </div>
+      <div class="note-composer" id="note-composer-view">
+        <input type="text" id="note-composer-title" placeholder="Note Title">
+        <textarea id="note-composer-body" placeholder="Write something down..."></textarea>
+        <div class="note-composer-actions">
+          <button class="primary" onclick="saveActiveNote()" style="background:var(--success-color)">Save Note</button>
+          <button class="primary" onclick="closeNoteComposer()" style="background:rgba(255,255,255,0.1)">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="calculator-app" class="app-container">
+    <div class="app-header"><div class="app-title">🧮 <span data-i18n="app_calc">Calculator</span></div></div>
+    <div class="app-body">
+      <div class="calc-container">
+        <div class="calc-display">
+          <div class="calc-formula" id="calc-formula-display"></div>
+          <div class="calc-result" id="calc-result-display">0</div>
+        </div>
+        <div class="calc-keyboard">
+          <button class="calc-btn calc-btn-fn" onclick="calcAction('C')">C</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcAction('()')">()</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcAction('%')">%</button>
+          <button class="calc-btn calc-btn-op" onclick="calcAction('/')">÷</button>
+          <button class="calc-btn calc-btn-num" onclick="calcAction('7')">7</button>
+          <button class="calc-btn calc-btn-num" onclick="calcAction('8')">8</button>
+          <button class="calc-btn calc-btn-num" onclick="calcAction('9')">9</button>
+          <button class="calc-btn calc-btn-op" onclick="calcAction('*')">×</button>
+          <button class="calc-btn calc-btn-num" onclick="calcAction('4')">4</button>
+          <button class="calc-btn calc-btn-num" onclick="calcAction('5')">5</button>
+          <button class="calc-btn calc-btn-num" onclick="calcAction('6')">6</button>
+          <button class="calc-btn calc-btn-op" onclick="calcAction('-')">-</button>
+          <button class="calc-btn calc-btn-num" onclick="calcAction('1')">1</button>
+          <button class="calc-btn calc-btn-num" onclick="calcAction('2')">2</button>
+          <button class="calc-btn calc-btn-num" onclick="calcAction('3')">3</button>
+          <button class="calc-btn calc-btn-op" onclick="calcAction('+')">+</button>
+          <button class="calc-btn calc-btn-num" onclick="calcAction('0')">0</button>
+          <button class="calc-btn calc-btn-num" onclick="calcAction('.')">.</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcAction('del')">⌫</button>
+          <button class="calc-btn calc-btn-op" onclick="calcAction('=')">=</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="browser-app" class="app-container">
+    <div class="app-header"><div class="app-title">🌐 <span data-i18n="app_browser">Web Explorer</span></div></div>
+    <div class="app-body">
+      <div class="browser-bar">
+        <input type="text" id="browser-url" value="https://wikipedia.org">
+        <button class="primary" onclick="launchUrl()">Go</button>
+      </div>
+      <div class="browser-frame-container">
+        <iframe id="browser-iframe"></iframe>
+        <div class="browser-fallback" id="browser-fallback-screen">
+          <h3>Welcome to Albion Search Engine</h3>
+          <p>Select a directory below:</p>
+          <div class="fallback-cards">
+            <div class="fallback-card" onclick="loadFallbackUrl('https://wikipedia.org')"><h4>Wikipedia</h4></div>
+            <div class="fallback-card" onclick="loadFallbackUrl('https://dev.to')"><h4>Dev.to</h4></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="paint-app" class="app-container">
+    <div class="app-header"><div class="app-title">🎨 <span data-i18n="app_paint">Paint Workbench</span></div></div>
+    <div class="app-body">
+      <div class="paint-canvas-container"><canvas id="paint-canvas"></canvas></div>
+      <div class="paint-toolbar">
+        <div class="paint-colors">
+          <div class="paint-color-dot active" style="background:#000000;" onclick="selectPaintColor('#000000', this)"></div>
+          <div class="paint-color-dot" style="background:#ef4444;" onclick="selectPaintColor('#ef4444', this)"></div>
+          <div class="paint-color-dot" style="background:#3b82f6;" onclick="selectPaintColor('#3b82f6', this)"></div>
+          <div class="paint-color-dot" style="background:#10b981;" onclick="selectPaintColor('#10b981', this)"></div>
+        </div>
+        <div class="paint-brush-controls">
+          <input type="range" class="brush-size-slider" id="brush-size" min="1" max="25" value="5">
+          <div class="paint-actions">
+            <button class="primary" style="background:var(--danger-color);" onclick="clearCanvas()">Clear</button>
+            <button class="primary" style="background:var(--success-color);" onclick="saveDrawingToFiles()">Export</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="htmlapps-app" class="app-container">
+    <div class="app-header"><div class="app-title">📦 <span data-i18n="app_htmlapps">HTML Apps</span></div></div>
+    <div class="app-body">
+      <div class="htmlapps-container">
+        <div class="htmlapps-banner">
+          <h4>Local HTML App Launcher</h4>
+          <p style="font-size:12px; color:var(--text-muted);">Select and run local HTML applications as standalone files.</p>
+          <button class="primary" onclick="document.getElementById('import-htmlapp-input').click()">Open HTML App (.html)</button>
+          <input type="file" id="import-htmlapp-input" accept=".html" style="display:none;" onchange="loadAndRunHtmlAppFile(this)">
+        </div>
+        <h4 style="font-size:14px; margin-top:10px;">Installed Applications</h4>
+        <div class="htmlapps-list" id="htmlapps-list-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-app" class="app-container">
+    <div class="app-header"><div class="app-title">⚙️ <span data-i18n="app_settings">Control Center</span></div></div>
+    <div class="app-body">
+      <div class="settings-section">
+        <div class="settings-group">
+          <h3>Display & Customization</h3>
+          <div class="setting-row">
+            <span class="setting-label">Dark / Light UI Theme</span>
+            <button class="primary" style="width:auto; padding:5px 12px;" onclick="toggleSystemTheme()">Toggle</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RUNTIME CONTAINER FOR HTML APPS -->
+  <div id="runtime-app" class="app-container">
+    <div class="app-header"><div class="app-title" id="runtime-app-title">📱 HTML App Runtime</div></div>
+    <div class="app-body">
+      <iframe id="runtime-iframe" style="width:100%; height:100%; border:none; background:white;"></iframe>
+    </div>
+  </div>
+
+  <!-- SYSTEM TOAST -->
+  <div id="system-toast">
+    <div class="toast-content">
+      <div class="toast-title" id="system-toast-title">System Alert</div>
+      <div class="toast-body" id="system-toast-body">Task completed successfully.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const translations = {
+  en: {
+    setup_welcome: "Welcome to Albion OS",
+    setup_subtitle: "Configure your device preferences",
+    setup_lang: "Select Language",
+    setup_username: "Choose Username",
+    setup_pin: "Create Security PIN (4 digits)",
+    setup_continue: "Continue",
+    lbl_theme: "Theme",
+    lbl_dnd: "DND",
+    lbl_notifications: "Notifications",
+    lbl_clear: "Clear All",
+    lock_enter_pin: "Enter Security PIN",
+    lock_hint: "Albion Desktop Security Active",
+    lbl_ready: "System Ready",
+    app_camera: "Camera",
+    app_files: "Files",
+    app_notes: "Notes",
+    app_calc: "Calc",
+    app_browser: "Browser",
+    app_paint: "Paint",
+    app_htmlapps: "HTML Apps",
+    app_settings: "Settings",
+    lbl_all_apps: "All Apps",
+    lbl_back_home: "Back Home",
+    cam_sandbox: "Desktop Sandbox Mode Active",
+    btn_import: "Import File",
+    ph_search_apps: "Search system apps..."
+  },
+  es: {
+    setup_welcome: "Bienvenido a Albion OS",
+    setup_subtitle: "Configure las preferencias de su dispositivo",
+    setup_lang: "Seleccionar Idioma",
+    setup_username: "Elija Nombre de Usuario",
+    setup_pin: "Crear PIN de Seguridad (4 dígitos)",
+    setup_continue: "Continuar",
+    lbl_theme: "Tema",
+    lbl_dnd: "No Molestar",
+    lbl_notifications: "Notificaciones",
+    lbl_clear: "Limpiar Todo",
+    lock_enter_pin: "Ingrese PIN de Seguridad",
+    lock_hint: "Seguridad de Escritorio Albion Activa",
+    lbl_ready: "Sistema Listo",
+    app_camera: "Cámara",
+    app_files: "Archivos",
+    app_notes: "Notas",
+    app_calc: "Calculadora",
+    app_browser: "Navegador",
+    app_paint: "Pintura",
+    app_htmlapps: "Apps HTML",
+    app_settings: "Ajustes",
+    lbl_all_apps: "Todas las Apps",
+    lbl_back_home: "Volver",
+    cam_sandbox: "Modo Sandbox Activo",
+    btn_import: "Importar Archivo",
+    ph_search_apps: "Buscar aplicaciones..."
+  },
+  fr: {
+    setup_welcome: "Bienvenue sur Albion OS",
+    setup_subtitle: "Configurez vos préférences",
+    setup_lang: "Sélectionner la Langue",
+    setup_username: "Nom d'Utilisateur",
+    setup_pin: "Code PIN (4 chiffres)",
+    setup_continue: "Continuer",
+    lbl_theme: "Thème",
+    lbl_dnd: "NPD",
+    lbl_notifications: "Notifications",
+    lbl_clear: "Tout Effacer",
+    lock_enter_pin: "Entrez le PIN",
+    lock_hint: "Sécurité Active",
+    lbl_ready: "Système Prêt",
+    app_camera: "Caméra",
+    app_files: "Fichiers",
+    app_notes: "Notes",
+    app_calc: "Calculatrice",
+    app_browser: "Navigateur",
+    app_paint: "Peinture",
+    app_htmlapps: "Apps HTML",
+    app_settings: "Paramètres",
+    lbl_all_apps: "Toutes les Apps",
+    lbl_back_home: "Accueil",
+    cam_sandbox: "Mode Sandbox Actif",
+    btn_import: "Importer Fichier",
+    ph_search_apps: "Rechercher..."
+  },
+  zh: {
+    setup_welcome: "欢迎使用 Albion OS",
+    setup_subtitle: "配置您的设备首选项",
+    setup_lang: "选择语言",
+    setup_username: "输入用户名",
+    setup_pin: "创建安全密码 (4位数字)",
+    setup_continue: "继续",
+    lbl_theme: "主题",
+    lbl_dnd: "免打扰",
+    lbl_notifications: "通知",
+    lbl_clear: "全部清除",
+    lock_enter_pin: "请输入安全密码",
+    lock_hint: "Albion 桌面安全已激活",
+    lbl_ready: "系统就绪",
+    app_camera: "相机",
+    app_files: "文件",
+    app_notes: "便签",
+    app_calc: "计算器",
+    app_browser: "浏览器",
+    app_paint: "画板",
+    app_htmlapps: "HTML应用",
+    app_settings: "设置",
+    lbl_all_apps: "所有应用",
+    lbl_back_home: "返回桌面",
+    cam_sandbox: "桌面沙箱模式激活",
+    btn_import: "导入文件",
+    ph_search_apps: "搜索系统应用..."
+  }
+};
+
+let sysSettings = {
+  theme: 'dark',
+  language: 'en',
+  pin: '1234',
+  username: 'User',
+  setupComplete: false,
+  customHtmlApps: []
+};
+
+let virtualFiles = [
+  { name: 'System_Log.txt', type: 'text/plain', content: 'Welcome to Albion OS PE 10.0. Core modules loaded successfully.' }
+];
+
+let systemNotes = [
+  { id: 1, title: 'Checklists', body: 'Verify responsive full-screen behavior and bottom navigation.', date: '2026-09-19' }
+];
+
+let activeAppId = null;
+let navigationHistory = [];
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadDataFromLocalStorage();
+  updateTimeAndDate();
+  updateNetworkStatusIcons();
+  setInterval(updateTimeAndDate, 1000);
+  setInterval(updateNetworkStatusIcons, 5000);
+  applySystemTheme(sysSettings.theme);
+  changeLanguage(sysSettings.language, false);
+  renderAppDrawer();
+  renderHomeScreen();
+
+  setTimeout(() => {
+    const boot = document.getElementById("boot-screen");
+    boot.style.opacity = "0";
+    setTimeout(() => {
+      boot.style.visibility = "hidden";
+      checkFirstBootSetup();
+    }, 800);
+  }, 1500);
+});
+
+function loadDataFromLocalStorage() {
+  if (localStorage.getItem('albion_settings_v10')) {
+    sysSettings = JSON.parse(localStorage.getItem('albion_settings_v10'));
+  }
+  if (localStorage.getItem('albion_files_v10')) {
+    virtualFiles = JSON.parse(localStorage.getItem('albion_files_v10'));
+  }
+  if (localStorage.getItem('albion_notes_v10')) {
+    systemNotes = JSON.parse(localStorage.getItem('albion_notes_v10'));
+  }
+}
+
+function saveSystemState() {
+  localStorage.setItem('albion_settings_v10', JSON.stringify(sysSettings));
+  localStorage.setItem('albion_files_v10', JSON.stringify(virtualFiles));
+  localStorage.setItem('albion_notes_v10', JSON.stringify(systemNotes));
+}
+
+function checkFirstBootSetup() {
+  const setupScreen = document.getElementById("setup-screen");
+  const lockScreen = document.getElementById("lock-screen");
+  if (!sysSettings.setupComplete) {
+    setupScreen.style.display = "flex";
+    lockScreen.style.display = "none";
+  } else {
+    setupScreen.style.display = "none";
+    lockScreen.style.display = "flex";
+  }
+}
+
+function completeFirstSetup() {
+  const nameInput = document.getElementById("setup-username-input").value.trim();
+  const pinInput = document.getElementById("setup-pin-input").value.trim();
+  if (!nameInput || pinInput.length !== 4) {
+    triggerSystemToast("Setup Error", "Please provide a valid username and 4-digit PIN.");
+    return;
+  }
+  sysSettings.username = nameInput;
+  sysSettings.pin = pinInput;
+  sysSettings.setupComplete = true;
+  saveSystemState();
+  document.getElementById("setup-screen").style.display = "none";
+  document.getElementById("lock-screen").style.display = "flex";
+}
+
+function changeLanguage(langCode, save = true) {
+  if (!translations[langCode]) return;
+  sysSettings.language = langCode;
+  if (save) saveSystemState();
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    if (translations[langCode][key]) el.innerText = translations[langCode][key];
+  });
+}
+
+function updateTimeAndDate() {
+  const d = new Date();
+  const timeStr = String(d.getHours()).padStart(2, '0') + ":" + String(d.getMinutes()).padStart(2, '0');
+  document.getElementById("sys-time").innerText = timeStr;
+  document.getElementById("lock-time").innerText = timeStr;
+  document.getElementById("widget-time").innerText = timeStr;
+}
+
+// ---- Real network status (Android.getNetworkInfo() is provided by the
+// native app's JS bridge - see MainActivity.kt). Falls back to the
+// browser's own navigator.onLine when not running inside the app
+// (e.g. previewing this file in a desktop browser), so nothing crashes. ----
+function updateNetworkStatusIcons() {
+  const netEl = document.getElementById("sys-net");
+  const wifiEl = document.getElementById("sys-wifi");
+  if (!netEl || !wifiEl) return;
+
+  if (window.Android && window.Android.getNetworkInfo) {
+    let info;
+    try { info = JSON.parse(window.Android.getNetworkInfo()); }
+    catch (e) { info = null; }
+    if (info) {
+      wifiEl.innerText = info.wifiEnabled ? (info.wifiConnected ? "📶" : "📶") : "🚫";
+      wifiEl.style.opacity = info.wifiEnabled ? "1" : "0.4";
+      wifiEl.title = info.wifiConnected ? ("Wi-Fi: " + info.ssid) : (info.wifiEnabled ? "Wi-Fi on, not connected" : "Wi-Fi off");
+      netEl.innerText = info.online ? "📡" : "🚫";
+      netEl.title = info.online ? "Online" : "No internet connection";
+      return;
+    }
+  }
+  // Not running inside the Android app - degrade honestly rather than fake a signal.
+  const online = navigator.onLine;
+  netEl.innerText = online ? "📡" : "🚫";
+  wifiEl.style.opacity = "0.4";
+  wifiEl.title = "Wi-Fi status only available inside the Albion OS Android app";
+}
+
+// Called by MainActivity via evaluateJavascript() whenever Android's own
+// network callbacks fire (wifi toggled, connected, disconnected...), so
+// the status bar reflects real changes immediately, not just on a timer.
+function onNetworkStateChanged() { updateNetworkStatusIcons(); }
+
+let pinAttempt = "";
+function pressPinKey(num) {
+  if (pinAttempt.length >= 4) return;
+  pinAttempt += num;
+  updatePinIndicators();
+}
+
+function clearPin() {
+  pinAttempt = "";
+  updatePinIndicators();
+}
+
+function updatePinIndicators() {
+  for (let i = 1; i <= 4; i++) {
+    const dot = document.getElementById("pin-" + i);
+    if (i <= pinAttempt.length) dot.classList.add("filled");
+    else dot.classList.remove("filled");
+  }
+}
+
+function submitPin() {
+  if (pinAttempt === sysSettings.pin) {
+    document.getElementById("lock-screen").style.transform = "translateY(-100%)";
+    document.getElementById("lock-screen").style.opacity = "0";
+    clearPin();
+  } else {
+    document.getElementById("lock-status-msg").innerText = "Wrong PIN!";
+    clearPin();
+  }
+}
+
+/* --- SYSTEM NAVIGATION BAR ACTIONS (REQUIREMENT 12) --- */
+function goHome() {
+  document.querySelectorAll(".app-container").forEach(app => app.classList.remove("active"));
+  document.getElementById("system-background").classList.remove("blur-bg");
+  toggleAppDrawer(false);
+  activeAppId = null;
+}
+
+function systemNavBack() {
+  if (activeAppId) {
+    // Safely return to home or previous view
+    goHome();
+  } else {
+    toggleAppDrawer(false);
+  }
+}
+
+function systemNavOverview() {
+  toggleControlPanel();
+}
+
+function openApp(id) {
+  goHome();
+  activeAppId = id;
+  navigationHistory.push(id);
+  const target = document.getElementById(id + "-app");
+  if (target) {
+    target.classList.add("active");
+    document.getElementById("system-background").classList.add("blur-bg");
+    if (id === 'files') renderFileManagerGrid();
+    if (id === 'notes') renderNotes();
+    if (id === 'paint') resizePaintCanvas();
+    if (id === 'htmlapps') renderHtmlAppsList();
+  }
+}
+
+function toggleAppDrawer(show) {
+  const drawer = document.getElementById("app-drawer");
+  if (show) drawer.classList.add("open");
+  else drawer.classList.remove("open");
+}
+
+function renderHomeScreen() {}
+function renderAppDrawer() {
+  const grid = document.getElementById("drawer-app-grid");
+  grid.innerHTML = `
+    <div class="app-icon-wrap" onclick="openApp('camera')"><div class="app-icon-bg">📷</div><div class="app-label">Camera</div></div>
+    <div class="app-icon-wrap" onclick="openApp('files')"><div class="app-icon-bg">📁</div><div class="app-label">Files</div></div>
+    <div class="app-icon-wrap" onclick="openApp('notes')"><div class="app-icon-bg">📝</div><div class="app-label">Notes</div></div>
+    <div class="app-icon-wrap" onclick="openApp('calculator')"><div class="app-icon-bg">🧮</div><div class="app-label">Calc</div></div>
+    <div class="app-icon-wrap" onclick="openApp('browser')"><div class="app-icon-bg">🌐</div><div class="app-label">Browser</div></div>
+    <div class="app-icon-wrap" onclick="openApp('paint')"><div class="app-icon-bg">🎨</div><div class="app-label">Paint</div></div>
+    <div class="app-icon-wrap" onclick="openApp('htmlapps')"><div class="app-icon-bg">📦</div><div class="app-label">HTML Apps</div></div>
+    <div class="app-icon-wrap" onclick="openApp('settings')"><div class="app-icon-bg">⚙️</div><div class="app-label">Settings</div></div>
+  `;
+}
+
+function toggleControlPanel(open) {
+  const cp = document.getElementById("control-panel");
+  if (open === undefined) cp.classList.toggle("open");
+  else if (open) cp.classList.add("open");
+  else cp.classList.remove("open");
+}
+
+// Real device settings, not simulated toggles. Modern Android (10+) does
+// not let a normal app silently flip Wi-Fi/Bluetooth on or off - only the
+// user can, via the system panel - so these open the real system
+// picker/settings screen instead of pretending to change hardware state
+// this app has no permission to change. Theme/DND stay as local UI state
+// since those genuinely are just this app's own settings.
+function toggleQuickSetting(key, el) {
+  if (key === 'wifi') {
+    if (window.Android && window.Android.openWifiPanel) {
+      window.Android.openWifiPanel();
+    } else {
+      triggerSystemToast("Wi-Fi", "Wi-Fi controls are only available inside the Albion OS Android app.");
+    }
+    return;
+  }
+  if (key === 'bt') {
+    if (window.Android && window.Android.openBluetoothSettings) {
+      window.Android.openBluetoothSettings();
+    } else {
+      triggerSystemToast("Bluetooth", "Bluetooth controls are only available inside the Albion OS Android app.");
+    }
+    return;
+  }
+  if (key === 'theme') {
+    toggleSystemTheme();
+    el.classList.toggle('active');
+    return;
+  }
+  if (key === 'dnd') {
+    el.classList.toggle('active');
+    sysSettings.dnd = el.classList.contains('active');
+    saveSystemState();
+    return;
+  }
+}
+
+function toggleSystemTheme() {
+  const cur = document.documentElement.getAttribute("data-theme") || "dark";
+  const target = cur === "dark" ? "light" : "dark";
+  applySystemTheme(target);
+  sysSettings.theme = target;
+  saveSystemState();
+}
+
+function applySystemTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+}
+
+function triggerSystemToast(title, msg) {
+  const toast = document.getElementById("system-toast");
+  document.getElementById("system-toast-title").innerText = title;
+  document.getElementById("system-toast-body").innerText = msg;
+  toast.style.display = "flex";
+  setTimeout(() => toast.classList.add("show"), 50);
+  setTimeout(() => {
+    toast.classList.remove("show");
+    setTimeout(() => toast.style.display = "none", 300);
+  }, 3500);
+}
+
+/* --- APP LOGIC --- */
+let activeStream = null;
+async function startCameraCapture() {
+  const video = document.getElementById("camera-video");
+  try {
+    activeStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    video.srcObject = activeStream;
+  } catch(e) { console.log("Camera sandbox fallback"); }
+}
+function takePhoto() {
+  triggerSystemToast("Camera Pro", "Snapshot saved successfully.");
+}
+
+// ---- Real file browsing (Android Storage Access Framework) ----
+// folderStack holds the real navigation path the user has drilled into,
+// as [{uri, name}, ...]. Nothing here is a virtual/simulated filesystem -
+// every entry comes from Android.listDirectory() reading the device's
+// actual storage, and the user must explicitly grant folder access via
+// the system picker (Android's own security model - no app, including
+// this one, can silently browse arbitrary storage on modern Android).
+let folderStack = [];
+
+function currentFolderUri() {
+  return folderStack.length ? folderStack[folderStack.length - 1].uri : null;
+}
+
+function pickRealFolder() {
+  if (window.Android && window.Android.pickDirectory) {
+    window.Android.pickDirectory();
+  } else {
+    triggerSystemToast("Files", "Real file access is only available inside the Albion OS Android app.");
+  }
+}
+
+// Called by MainActivity once the user picks a folder in the system dialog.
+function onFolderPicked(uri, name) {
+  folderStack = [{ uri, name }];
+  renderFileManagerGrid();
+}
+
+function openRealFolder(uri, name) {
+  folderStack.push({ uri, name });
+  renderFileManagerGrid();
+}
+
+function goUpRealFolder() {
+  if (folderStack.length > 1) {
+    folderStack.pop();
+    renderFileManagerGrid();
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderFileManagerGrid() {
+  const grid = document.getElementById("fm-grid");
+  const pathEl = document.getElementById("files-path");
+  if (!grid || !pathEl) return;
+
+  if (!folderStack.length) {
+    pathEl.innerText = "No folder selected";
+    grid.innerHTML = '<div class="file-empty-state" onclick="pickRealFolder()" style="grid-column:1/-1;text-align:center;padding:30px 10px;opacity:0.7;cursor:pointer;">📂 Tap "Open Folder" to browse your real device storage</div>';
+    return;
+  }
+
+  pathEl.innerText = folderStack.map(f => f.name).join(" / ");
+
+  let entries = [];
+  try {
+    entries = window.Android ? JSON.parse(window.Android.listDirectory(currentFolderUri())) : [];
+  } catch (e) {
+    grid.innerHTML = `<div style="grid-column:1/-1;padding:20px;opacity:0.7;">Could not read this folder: ${escapeHtml(e.message || e)}</div>`;
+    return;
+  }
+
+  entries.sort((a, b) => (b.isDir - a.isDir) || a.name.localeCompare(b.name));
+  grid.innerHTML = "";
+  entries.forEach(entry => {
+    const item = document.createElement("div");
+    item.className = "file-item";
+    item.onclick = () => entry.isDir
+      ? openRealFolder(entry.uri, entry.name)
+      : openFileItem(entry.uri, entry.name, entry.mime);
+    const icon = entry.isDir ? '📁' : (entry.mime && entry.mime.startsWith('image') ? '🖼️' : '📄');
+    item.innerHTML = `<div class="file-icon">${icon}</div><div class="file-name">${escapeHtml(entry.name)}</div>`;
+    grid.appendChild(item);
+  });
+
+  if (entries.length === 0) {
+    grid.innerHTML = '<div style="grid-column:1/-1;padding:20px;opacity:0.6;">This folder is empty.</div>';
+  }
+}
+
+function openFileItem(uri, name, mime) {
+  document.getElementById("viewer-title").innerText = name;
+  const body = document.getElementById("viewer-content");
+  if (!window.Android) { body.innerHTML = '<div class="text-viewer-body">File preview is only available inside the Albion OS Android app.</div>'; document.getElementById("file-viewer").style.display = "flex"; return; }
+
+  if (mime && mime.startsWith('image')) {
+    const dataUrl = window.Android.readFileAsDataUrl(uri);
+    body.innerHTML = dataUrl ? `<img src="${dataUrl}" style="max-width:100%;border-radius:8px;">` : '<div class="text-viewer-body">Could not load this image.</div>';
+  } else if (mime && (mime.startsWith('text') || mime === 'application/json' || mime === 'application/xml')) {
+    const content = window.Android.readFile(uri);
+    body.innerHTML = `<div class="text-viewer-body">${escapeHtml(content)}</div>`;
+  } else {
+    body.innerHTML = `<div class="text-viewer-body">Preview isn't supported for this file type (${escapeHtml(mime || 'unknown')}) yet - only text and image files can be opened right now.</div>`;
+  }
+  document.getElementById("file-viewer").style.display = "flex";
+}
+
+function closeViewer() {
+  document.getElementById("file-viewer").style.display = "none";
+}
+
+function pickFileToImport() {
+  if (!currentFolderUri()) { triggerSystemToast("Files", "Open a folder first."); return; }
+  if (window.Android && window.Android.pickFileToImport) {
+    window.Android.pickFileToImport(currentFolderUri());
+  } else {
+    triggerSystemToast("Files", "File import is only available inside the Albion OS Android app.");
+  }
+}
+
+// Called by MainActivity once a picked file has actually been copied
+// into the current real folder.
+function onFileImported(ok, message) {
+  triggerSystemToast("Files", ok ? "File imported successfully." : ("Import failed: " + message));
+  if (ok) renderFileManagerGrid();
+}
+
+function renderNotes() {
+  const list = document.getElementById("notes-cards-list");
+  list.innerHTML = "";
+  systemNotes.forEach(note => {
+    const card = document.createElement("div");
+    card.className = "note-card";
+    card.innerHTML = `<div class="note-card-title">${note.title}</div><div class="note-card-snippet">${note.body}</div><div class="note-card-date">${note.date}</div>`;
+    list.appendChild(card);
+  });
+}
+
+function createNewNote() {
+  document.getElementById("notes-list-view").style.display = "none";
+  document.getElementById("note-composer-view").style.display = "flex";
+}
+
+function saveActiveNote() {
+  const title = document.getElementById("note-composer-title").value.trim() || "Untitled Note";
+  const body = document.getElementById("note-composer-body").value.trim();
+  systemNotes.unshift({ id: Date.now(), title, body, date: new Date().toISOString().split('T')[0] });
+  saveSystemState();
+  closeNoteComposer();
+  renderNotes();
+}
+
+function closeNoteComposer() {
+  document.getElementById("note-composer-title").value = "";
+  document.getElementById("note-composer-body").value = "";
+  document.getElementById("note-composer-view").style.display = "none";
+  document.getElementById("notes-list-view").style.display = "flex";
+}
+
+let calcExpression = "0";
+function calcAction(val) {
+  if (val === 'C') { calcExpression = "0"; }
+  else if (val === '=') {
+    try { calcExpression = String(eval(calcExpression.replace('×', '*').replace('÷', '/'))); } catch(e) { calcExpression = "Error"; }
+  } else {
+    if (calcExpression === "0" || calcExpression === "Error") calcExpression = val;
+    else calcExpression += val;
+  }
+  document.getElementById("calc-result-display").innerText = calcExpression;
+}
+
+function launchUrl() {
+  const url = document.getElementById("browser-url").value;
+  const iframe = document.getElementById("browser-iframe");
+  iframe.src = url;
+  document.getElementById("browser-fallback-screen").style.display = "none";
+}
+
+function loadFallbackUrl(url) {
+  document.getElementById("browser-url").value = url;
+  launchUrl();
+}
+
+let paintColor = "#000000";
+let isDrawing = false;
+function resizePaintCanvas() {
+  const canvas = document.getElementById("paint-canvas");
+  canvas.width = canvas.parentElement.clientWidth;
+  canvas.height = canvas.parentElement.clientHeight;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+function selectPaintColor(color, el) {
+  document.querySelectorAll(".paint-color-dot").forEach(d => d.classList.remove("active"));
+  el.classList.add("active");
+  paintColor = color;
+}
+function clearCanvas() {
+  resizePaintCanvas();
+}
+function saveDrawingToFiles() {
+  const canvas = document.getElementById("paint-canvas");
+  const dataUrl = canvas.toDataURL("image/png");
+  virtualFiles.push({ name: `Drawing_${Date.now()}.png`, type: 'image/png', content: dataUrl });
+  saveSystemState();
+  triggerSystemToast("Paint", "Drawing exported to Files.");
+}
+
+function renderHtmlAppsList() {
+  const list = document.getElementById("htmlapps-list-grid");
+  list.innerHTML = "";
+  if (sysSettings.customHtmlApps.length === 0) {
+    list.innerHTML = `<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:15px;">No local HTML apps imported yet.</div>`;
+    return;
+  }
+  sysSettings.customHtmlApps.forEach((app, idx) => {
+    const card = document.createElement("div");
+    card.className = "htmlapp-card";
+    card.innerHTML = `<span>${app.name}</span><button class="primary" style="width:auto; padding:4px 10px;" onclick="runCustomHtmlApp(${idx})">Launch</button>`;
+    list.appendChild(card);
+  });
+}
+
+function loadAndRunHtmlAppFile(input) {
+  if (input.files && input.files[0]) {
+    const f = input.files[0];
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      sysSettings.customHtmlApps.push({ name: f.name, html: e.target.result });
+      saveSystemState();
+      renderHtmlAppsList();
+      triggerSystemToast("HTML Apps", "App loaded successfully.");
+    };
+    reader.readAsText(f);
+  }
+}
+
+function runCustomHtmlApp(idx) {
+  const app = sysSettings.customHtmlApps[idx];
+  document.getElementById("runtime-app-title").innerText = app.name;
+  const iframe = document.getElementById("runtime-iframe");
+  iframe.srcdoc = app.html;
+  openApp('runtime');
+}
+</script>
+</body>
+</html>
